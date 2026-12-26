@@ -675,3 +675,38 @@
 
 /* Time */
 "time.just_now" = "à l'instant";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "Activer MCP";
+"mcp.off" = "Autoriser les clients IA de ce Mac à accéder à TaskTick. Seule la lecture est permise au départ.";
+"mcp.on" = "Les clients locaux partagent ces droits. Désactiver MCP bloque aussi les connexions existantes.";
+"mcp.restore" = "La réactivation rétablira les permissions (%@).";
+"mcp.none" = "Aucun outil ne sera disponible à la réactivation.";
+"mcp.permissions" = "Autorisations";
+"mcp.count" = "Outils disponibles · %d";
+"mcp.disabled" = "MCP désactivé";
+"mcp.read" = "Lire les tâches et journaux";
+"mcp.read.hint" = "Consulter les réglages, le contenu des scripts, l’état et les journaux, y compris les motifs des exécutions ignorées.";
+"mcp.edit" = "Modifier les tâches";
+"mcp.edit.hint" = "Créer, modifier, activer ou désactiver des tâches. Les nouvelles tâches planifiées sont actives par défaut. Les scripts s’exécutent à l’heure prévue même sans autorisation d’exécution manuelle.";
+"mcp.run" = "Exécution manuelle";
+"mcp.run.hint" = "Lancer, arrêter ou relancer les tâches immédiatement.";
+"mcp.clients" = "Clients IA";
+"mcp.manual" = "Réglage manuel…";
+"mcp.choose" = "Activez MCP pour configurer un client.";
+"mcp.retained" = "Les réglages sont conservés. L’accès reste bloqué tant que MCP est désactivé.";
+"mcp.reload" = "Rechargez MCP dans le client. Les journaux peuvent contenir des données sensibles.";
+"mcp.installed" = "Configuré";
+"mcp.setup" = "Configurer…";
+"mcp.remove.prompt" = "Retirer…";
+"mcp.add.title" = "Ajouter TaskTick à %@ ?";
+"mcp.add.hint" = "Cette entrée sera ajoutée à %@.";
+"mcp.remove.title" = "Retirer TaskTick de %@ ?";
+"mcp.remove.hint" = "Seule l’entrée TaskTick sera retirée de %@.";
+"mcp.add" = "Ajouter";
+"mcp.remove" = "Retirer";
+"mcp.format" = "Format";
+"mcp.invalid" = "Lecture de %@ impossible. Vérifiez le format et les droits.";
+"mcp.conflict" = "Ce nom existe déjà. Le fichier reste inchangé.";
+"mcp.changed" = "Le fichier a changé. Rouvrez les réglages.";

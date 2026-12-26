@@ -186,31 +186,10 @@ final class TaskScheduler: ObservableObject {
 
     @MainActor
     private func pollAdoptedProcesses() {
-        let snapshot = ScriptExecutor.shared.adoptedProcesses
-        guard !snapshot.isEmpty, let ctx = modelContext else { return }
-        let now = Date()
-        for (taskID, pid) in snapshot {
-            if ProcessReconciler.isAlive(pid: pid) { continue }
-            ScriptExecutor.shared.adoptedProcesses.removeValue(forKey: taskID)
-            runningTaskIDs.remove(taskID)
-
-            // Mark the most recent running log for this task as cancelled.
-            let runningRaw = ExecutionStatus.running.rawValue
-            let descriptor = FetchDescriptor<ExecutionLog>(
-                predicate: #Predicate { $0.statusRaw == runningRaw && $0.task?.id == taskID }
-            )
-            if let log = try? ctx.fetch(descriptor).first {
-                log.status = .cancelled
-                log.finishedAt = now
-                if log.durationMs == nil {
-                    log.durationMs = Int(now.timeIntervalSince(log.startedAt) * 1000)
-                }
-                if (log.stderr ?? "").isEmpty {
-                    log.stderr = "[TaskTick] Adopted process \(pid) exited externally."
-                }
-            }
+        let executor = ScriptExecutor.shared
+        for (taskID, pid) in executor.adoptedProcesses {
+            executor.finishAdoptedIfExited(taskID: taskID, pid: pid)
         }
-        do { try ctx.save() } catch { NSLog("⚠️ TaskScheduler save failed: \(error)") }
     }
 
     // MARK: - Private
@@ -371,7 +350,6 @@ final class TaskScheduler: ObservableObject {
 
         Task { @MainActor in
             await ScriptExecutor.shared.execute(task: task, triggeredBy: triggeredBy, modelContext: modelContext)
-            runningTaskIDs.remove(taskId)
             rebuildSchedule()
         }
     }
@@ -520,11 +498,27 @@ final class TaskScheduler: ObservableObject {
         // Termination: every step advances the civil day (day-aligned) or the
         // instant (sub-day), and pinning only adjusts within the stepped day.
         var candidate = scheduledDate
+        // A past start time can be years ago. For duration-based repeats,
+        // skip whole intervals in one step instead of blocking the main actor.
+        if !dayAligned {
+            let seconds: TimeInterval
+            switch intervalComponent {
+            case .second: seconds = 1
+            case .minute: seconds = 60
+            case .hour: seconds = 3600
+            default: return nil
+            }
+            let step = seconds * Double(intervalValue)
+            let elapsed = date.timeIntervalSince(scheduledDate)
+            candidate = scheduledDate.addingTimeInterval((floor(elapsed / step) + 1) * step)
+        }
         while candidate <= date {
             guard let next = calendar.date(byAdding: intervalComponent, value: intervalValue, to: candidate) else {
                 return nil
             }
-            candidate = pinnedToTimeOfDay(next)
+            let advanced = pinnedToTimeOfDay(next)
+            guard advanced > candidate else { return nil }
+            candidate = advanced
         }
 
         // For weekdays/weekends, skip to valid day (re-pin: the day walk can

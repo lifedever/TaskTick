@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "방금";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "MCP 활성화";
+"mcp.off" = "이 Mac의 AI 클라이언트가 TaskTick에 접근할 수 있습니다. 처음에는 읽기만 허용됩니다.";
+"mcp.on" = "로컬 AI 클라이언트가 이 권한을 공유합니다. 끄면 기존 연결도 도구를 사용할 수 없습니다.";
+"mcp.restore" = "다시 켜면 권한이 복원됩니다(%@).";
+"mcp.none" = "다시 켜도 사용할 수 있는 도구가 없습니다.";
+"mcp.permissions" = "접근 권한";
+"mcp.count" = "사용 가능한 도구 %d개";
+"mcp.disabled" = "MCP 꺼짐";
+"mcp.read" = "작업 및 로그 읽기";
+"mcp.read.hint" = "작업 설정, 스크립트 내용, 실행 상태와 로그, 건너뛴 이유를 확인합니다.";
+"mcp.edit" = "작업 편집";
+"mcp.edit.hint" = "작업을 만들거나 수정하고 켜거나 끕니다. 새 예약 작업은 기본적으로 켜져 있습니다. 수동 실행 권한이 없어도 스크립트가 일정에 따라 자동으로 실행됩니다.";
+"mcp.run" = "작업 수동 실행";
+"mcp.run.hint" = "즉시 시작, 중지 또는 재시작합니다.";
+"mcp.clients" = "AI 클라이언트";
+"mcp.manual" = "수동 설정…";
+"mcp.choose" = "MCP를 켠 후 클라이언트를 선택하세요.";
+"mcp.retained" = "클라이언트 설정은 유지됩니다. MCP가 꺼져 있는 동안 접근할 수 없습니다.";
+"mcp.reload" = "설정 후 클라이언트에서 MCP를 다시 로드하세요. 로그에 민감한 정보가 포함될 수 있습니다.";
+"mcp.installed" = "설정됨";
+"mcp.setup" = "설정…";
+"mcp.remove.prompt" = "제거…";
+"mcp.add.title" = "%@에 TaskTick을 추가할까요?";
+"mcp.add.hint" = "%@에 다음 설정을 추가합니다.";
+"mcp.remove.title" = "%@에서 TaskTick을 제거할까요?";
+"mcp.remove.hint" = "%@에서 TaskTick 항목만 제거합니다.";
+"mcp.add" = "추가";
+"mcp.remove" = "제거";
+"mcp.format" = "형식";
+"mcp.invalid" = "%@을(를) 읽을 수 없습니다. 파일 형식과 권한을 확인하세요.";
+"mcp.conflict" = "같은 이름의 항목이 있어 변경하지 않았습니다.";
+"mcp.changed" = "파일이 변경되었습니다. 설정을 다시 여세요.";

@@ -11,6 +11,7 @@ struct TaskTickCLI: AsyncParsableCommand {
         version: "0.1.0",
         subcommands: [
             ListCommand.self,
+            MCPCommand.self,
             StatusCommand.self,
             LogsCommand.self,
             CreateCommand.self,
@@ -31,7 +32,10 @@ struct TaskTickCLI: AsyncParsableCommand {
     /// — every `tasktick list` / `tasktick events` call would otherwise
     /// pop a clock icon in the Dock. `.prohibited` keeps it backgrounded.
     static func main() async {
-        NSApplication.shared.setActivationPolicy(.prohibited)
+        // A stdio server needs no connection to the window server.
+        if CommandLine.arguments.dropFirst().first != "mcp" {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+        }
         do {
             var command = try parseAsRoot()
             if var asyncCommand = command as? AsyncParsableCommand {

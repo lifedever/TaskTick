@@ -57,6 +57,7 @@ struct SettingsView: View {
         case general = "settings.general"
         case quickLauncher = "quick_launcher.settings.section"
         case cli = "settings.cli.section.title"
+        case mcp = "mcp.title"
         case notifications = "settings.notifications"
         case backup = "settings.backup"
         case logs = "settings.logs"
@@ -70,6 +71,7 @@ struct SettingsView: View {
             case .general: return "gear"
             case .quickLauncher: return "command"
             case .cli: return "terminal"
+            case .mcp: return "point.3.connected.trianglepath.dotted"
             case .notifications: return "bell"
             case .backup: return "externaldrive.badge.timemachine"
             case .logs: return "doc.text"
@@ -89,6 +91,9 @@ struct SettingsView: View {
 
             cliTab
                 .tabItem { Label(Tab.cli.title, systemImage: Tab.cli.symbol) }
+
+            MCPSettingsView()
+                .tabItem { Label(Tab.mcp.title, systemImage: Tab.mcp.symbol) }
 
             notificationsTab
                 .tabItem { Label(Tab.notifications.title, systemImage: Tab.notifications.symbol) }
@@ -116,7 +121,7 @@ struct SettingsView: View {
     ///
     /// This used to be a hardcoded 680, measured in English (issue #39 item 1).
     /// But the requirement is a pure function of the current language: Chinese
-    /// fits all eight tabs in 680pt with room to spare, while Russian's
+    /// fits the tabs in 680pt with room to spare, while Russian's
     /// "Резервное копирование" alone is nearly three times the width of
     /// "Backup" and silently pushes two tabs into the macOS "»" overflow menu.
     /// Any fixed number is only ever right for the language it was measured in,

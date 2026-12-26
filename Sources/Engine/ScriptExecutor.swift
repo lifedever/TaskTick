@@ -73,28 +73,38 @@ func decodeProcessOutput(_ data: Data) -> String {
 @MainActor
 final class ScriptExecutor: ObservableObject {
 
+    private var activeLogs: [UUID: ExecutionLog] = [:]
+    private var cancelledExecutions: Set<UUID> = []
     @Published var runningProcesses: [UUID: Process] = [:]
 
     /// Processes that were running when a previous TaskTick session ended
     /// and we re-acquired on launch. Only have a bare PID — no Foundation
     /// `Process`, no live output capture. Cancellation works via direct
     /// signals to the process group.
-    @Published var adoptedProcesses: [UUID: Int32] = [:]
+    @Published private(set) var adoptedProcesses: [UUID: Int32] = [:]
 
     static let shared = ScriptExecutor()
-    private let executionSemaphore = DispatchSemaphore(value: 8)
+    private let executionSemaphore: DispatchSemaphore
 
-    private init() {}
+    init(executionSemaphore: DispatchSemaphore = DispatchSemaphore(value: 8)) {
+        self.executionSemaphore = executionSemaphore
+    }
+
+    func activeExecutionID(for taskID: UUID) -> UUID? {
+        activeLogs[taskID]?.id
+    }
 
     /// Run a task's script and return the execution log entry.
     @discardableResult
-    func execute(task: ScheduledTask, triggeredBy: TriggerType = .manual, modelContext: ModelContext) async -> ExecutionLog {
+    func execute(
+        task: ScheduledTask, triggeredBy: TriggerType = .manual, modelContext: ModelContext,
+        executionID: UUID = UUID(), mayStart: @escaping @MainActor @Sendable () -> Bool = { true }
+    ) async -> ExecutionLog {
         // Mark as running so every UI surface (list dot animation, menu bar
         // spinner, detail view stop button) reacts consistently regardless of
         // which entry point triggered the run. Set is idempotent, so callers
         // that also insert (TaskScheduler.fireTask) stay correct.
         TaskScheduler.shared.runningTaskIDs.insert(task.id)
-        defer { TaskScheduler.shared.runningTaskIDs.remove(task.id) }
 
         // Keep the Mac from idle-sleeping until this run finishes, so a job
         // that started on time isn't frozen halfway (issue #59). Only runs
@@ -109,7 +119,17 @@ final class ScriptExecutor: ObservableObject {
         defer { sleepAssertion?.release() }
 
         let log = ExecutionLog(task: task, triggeredBy: triggeredBy)
+        log.id = executionID
         modelContext.insert(log)
+        let runningTaskID = task.id
+        activeLogs[runningTaskID] = log
+        defer {
+            if activeLogs[runningTaskID]?.id == executionID {
+                activeLogs.removeValue(forKey: runningTaskID)
+                TaskScheduler.shared.runningTaskIDs.remove(runningTaskID)
+            }
+            cancelledExecutions.remove(executionID)
+        }
         // Keep this denormalized counter hot-path friendly. The scheduler and UI
         // must not fault and walk an unbounded to-many relationship on every run.
         task.executionCount += 1
@@ -204,7 +224,7 @@ final class ScriptExecutor: ObservableObject {
             return LogFileWriter(taskName: taskName)
         }()
 
-        let result: ProcessResult
+        var result: ProcessResult
         if isShortcutTask, let name = shortcutName {
             // Invoke /usr/bin/shortcuts directly — no shell wrapping. Working
             // directory and env vars are nil: Shortcuts CLI runs in a system
@@ -218,6 +238,7 @@ final class ScriptExecutor: ObservableObject {
                 timeoutSeconds: timeoutSeconds,
                 taskId: taskId,
                 logId: logId,
+                mayStart: mayStart,
                 ignoreExitCode: ignoreExitCode,
                 logFileWriter: logFileWriter
             )
@@ -230,11 +251,13 @@ final class ScriptExecutor: ObservableObject {
                 timeoutSeconds: timeoutSeconds,
                 taskId: taskId,
                 logId: logId,
+                mayStart: mayStart,
                 ignoreExitCode: ignoreExitCode,
                 logFileWriter: logFileWriter
             )
         }
 
+        if cancelledExecutions.contains(executionID) { result.status = .cancelled }
         let endTime = Date()
         let durationMs = Int(endTime.timeIntervalSince(startTime) * 1000)
 
@@ -262,7 +285,9 @@ final class ScriptExecutor: ObservableObject {
         }
 
         do { try modelContext.save() } catch { NSLog("⚠️ ScriptExecutor save failed: \(error)") }
-        LiveOutputManager.shared.stopTracking(taskId: taskId)
+        if activeLogs[taskId]?.id == executionID {
+            LiveOutputManager.shared.stopTracking(taskId: taskId)
+        }
 
         // Send notification using pre-captured properties (safe even if task was deleted)
         let globalNotificationsEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") as? Bool ?? true
@@ -381,51 +406,83 @@ final class ScriptExecutor: ObservableObject {
     /// bare PID — no `Process` object, no waitpid (we're not the parent).
     /// They get SIGTERM with a 3s SIGKILL escalation; we don't waitpid
     /// because launchd has the parent slot.
-    func cancel(taskId: UUID) {
+    func cancel(taskId: UUID, escalateAfterGrace: Bool = false) {
+        // The log exists while waiting for the semaphore, before there's a PID.
+        if let log = activeLogs[taskId] {
+            let firstRequest = cancelledExecutions.insert(log.id).inserted
+            if !firstRequest && adoptedProcesses[taskId] != nil { return }
+        }
         if let process = runningProcesses[taskId], process.isRunning {
             let pid = process.processIdentifier
+            // A restart must also finish when an unlimited script ignores SIGTERM.
+            if escalateAfterGrace {
+                DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(3)) {
+                    if process.isRunning {
+                        kill(-pid, SIGKILL)
+                        kill(pid, SIGKILL)
+                    }
+                }
+            }
             kill(-pid, SIGTERM)   // process group (no-op if setpgid lost the race)
             process.terminate()   // belt and suspenders for the immediate child
         }
         runningProcesses.removeValue(forKey: taskId)
 
-        if let adoptedPID = adoptedProcesses[taskId] {
-            kill(-adoptedPID, SIGTERM)
-            DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(3)) {
-                if ProcessReconciler.isAlive(pid: adoptedPID) {
-                    kill(-adoptedPID, SIGKILL)
+        guard let pid = adoptedProcesses[taskId] else { return }
+        kill(-pid, SIGTERM)
+        // A signal is only a request. Keep the old execution in the running set
+        // until the process disappears, even if it ignores SIGTERM.
+        Task { @MainActor in
+            let deadline = ContinuousClock.now + .seconds(3)
+            var escalated = false
+            while self.adoptedProcesses[taskId] == pid {
+                if self.finishAdoptedIfExited(taskID: taskId, pid: pid) { return }
+                if !escalated && .now >= deadline {
+                    kill(-pid, SIGKILL)
+                    escalated = true
                 }
+                try? await Task.sleep(for: .milliseconds(50))
             }
-            adoptedProcesses.removeValue(forKey: taskId)
-            TaskScheduler.shared.runningTaskIDs.remove(taskId)
-            // Normal-spawn cancels finalize the log when `execute(...)`'s
-            // waitUntilExit returns; adopted entries have no such await
-            // loop (launchd is the parent, not us). Write the terminal
-            // state here so the UI stops showing the task as running.
-            finalizeAdoptedLog(taskId: taskId, pid: adoptedPID, reason: "[TaskTick] Adopted process \(adoptedPID) was stopped by user.")
         }
     }
 
-    /// Walk the most-recent `.running` log for `taskId` to a `.cancelled`
-    /// terminal state. Used after we signal an adopted process — we don't
-    /// have a `Process.waitUntilExit` to flush the log row for us.
-    private func finalizeAdoptedLog(taskId: UUID, pid: Int32, reason: String) {
-        let ctx = TaskTickApp._sharedModelContainer.mainContext
-        let runningRaw = ExecutionStatus.running.rawValue
-        let descriptor = FetchDescriptor<ExecutionLog>(
-            predicate: #Predicate { $0.statusRaw == runningRaw && $0.task?.id == taskId }
-        )
-        guard let log = try? ctx.fetch(descriptor).first else { return }
+    func adopt(taskID: UUID, pid: Int32, log: ExecutionLog) {
+        activeLogs[taskID] = log
+        adoptedProcesses[taskID] = pid
+        TaskScheduler.shared.runningTaskIDs.insert(taskID)
+    }
+
+    // The periodic poll and the stop path share a single finalization point.
+    @discardableResult
+    func finishAdoptedIfExited(taskID: UUID, pid: Int32) -> Bool {
+        guard adoptedProcesses[taskID] == pid, !ProcessReconciler.isAlive(pid: pid) else { return false }
+        adoptedProcesses.removeValue(forKey: taskID)
+        TaskScheduler.shared.runningTaskIDs.remove(taskID)
+        guard let log = activeLogs.removeValue(forKey: taskID) else { return true }
+        let stopped = cancelledExecutions.remove(log.id) != nil
+        guard let context = log.modelContext else { return true }
         let now = Date()
         log.status = .cancelled
         log.finishedAt = now
-        if log.durationMs == nil {
-            log.durationMs = Int(now.timeIntervalSince(log.startedAt) * 1000)
-        }
+        if log.durationMs == nil { log.durationMs = Int(now.timeIntervalSince(log.startedAt) * 1000) }
         if (log.stderr ?? "").isEmpty {
-            log.stderr = reason
+            log.stderr = stopped
+                ? "[TaskTick] Adopted process \(pid) was stopped by user."
+                : "[TaskTick] Adopted process \(pid) exited externally."
         }
-        try? ctx.save()
+        do { try context.save() } catch { NSLog("⚠️ ScriptExecutor save failed: \(error)") }
+        return true
+    }
+
+    /// CLI and Quick Launcher keep their existing delay for normal child processes.
+    func waitForRestart(taskID: UUID) async {
+        if adoptedProcesses[taskID] == nil {
+            try? await Task.sleep(for: .milliseconds(200))
+            return
+        }
+        while adoptedProcesses[taskID] != nil {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     /// Synchronously terminate every running script. Designed for app-quit:
@@ -436,6 +493,7 @@ final class ScriptExecutor: ObservableObject {
     /// Adopted processes (re-acquired from a previous session, PID-only)
     /// go through the same two-stage flow via process-group signals.
     func cancelAll(graceful: TimeInterval = 0.3) {
+        cancelledExecutions.formUnion(activeLogs.values.map(\.id))
         let processSnapshot = Array(runningProcesses.values)
         let adoptedSnapshot = Array(adoptedProcesses.values)
         runningProcesses.removeAll()
@@ -464,19 +522,12 @@ final class ScriptExecutor: ObservableObject {
         }
     }
 
-    /// Persist the running process's PID + start-time fingerprint to its
-    /// ExecutionLog row. Called from a background queue right after
-    /// `setpgid`. Uses the shared model container directly (mirrors
-    /// AppDelegate's same-singleton access pattern) so we don't have to
-    /// thread a non-Sendable `ModelContext` through cross-actor closures.
-    private func persistRunningPID(logId: UUID, pid: Int32, startTime: String?) {
-        let ctx = TaskTickApp._sharedModelContainer.mainContext
-        let desc = FetchDescriptor<ExecutionLog>(predicate: #Predicate { $0.id == logId })
-        if let live = try? ctx.fetch(desc).first {
-            live.pid = pid
-            live.processStartTime = startTime
-            try? ctx.save()
-        }
+    /// Keep PID writes in the same store as the execution, even during a restart.
+    private func persistRunningPID(taskID: UUID, logId: UUID, pid: Int32, startTime: String?) {
+        guard let log = activeLogs[taskID], let context = log.modelContext, log.id == logId else { return }
+        log.pid = pid
+        log.processStartTime = startTime
+        do { try context.save() } catch { NSLog("⚠️ ScriptExecutor save failed: \(error)") }
     }
 
     // MARK: - Private
@@ -634,7 +685,7 @@ final class ScriptExecutor: ObservableObject {
         let stdout: String
         let stderr: String
         let exitCode: Int?
-        let status: ExecutionStatus
+        var status: ExecutionStatus
     }
 
     private func runProcess(
@@ -645,6 +696,7 @@ final class ScriptExecutor: ObservableObject {
         timeoutSeconds: Int,
         taskId: UUID,
         logId: UUID,
+        mayStart: @escaping @MainActor @Sendable () -> Bool,
         ignoreExitCode: Bool = false,
         logFileWriter: LogFileWriter? = nil
     ) async -> ProcessResult {
@@ -662,6 +714,7 @@ final class ScriptExecutor: ObservableObject {
             timeoutSeconds: timeoutSeconds,
             taskId: taskId,
             logId: logId,
+            mayStart: mayStart,
             ignoreExitCode: ignoreExitCode,
             logFileWriter: logFileWriter
         )
@@ -680,6 +733,7 @@ final class ScriptExecutor: ObservableObject {
         timeoutSeconds: Int,
         taskId: UUID,
         logId: UUID,
+        mayStart: @escaping @MainActor @Sendable () -> Bool,
         ignoreExitCode: Bool = false,
         logFileWriter: LogFileWriter? = nil
     ) async -> ProcessResult {
@@ -688,15 +742,15 @@ final class ScriptExecutor: ObservableObject {
         // long-running interactive processes alive without TaskTick killing them.
         let isUnlimited = timeoutSeconds <= 0
 
-        // Run the entire process on a background queue to avoid blocking the main thread
+        // Waiting for a slot, collecting output and waiting for exit all stay off the main actor.
         return await withCheckedContinuation { (continuation: CheckedContinuation<ProcessResult, Never>) in
             // Bounded tasks share an 8-slot semaphore to prevent resource exhaustion.
             // Unlimited tasks would hold their slot indefinitely and starve the
             // scheduler, so they bypass the semaphore entirely.
-            if !isUnlimited {
-                self.executionSemaphore.wait()
-            }
             DispatchQueue.global(qos: .userInitiated).async {
+                // Waiting on the main actor here would also block MCP stop requests.
+                if !isUnlimited { self.executionSemaphore.wait() }
+                defer { if !isUnlimited { self.executionSemaphore.signal() } }
                 let process = Process()
                 let stdoutPipe = Pipe()
                 let stderrPipe = Pipe()
@@ -778,9 +832,26 @@ final class ScriptExecutor: ObservableObject {
                 }
 
                 do {
-                    try process.run()
+                    // Authorization, cancellation, launch and registration share a
+                    // single main-actor turn. Stop cannot fall into a PID-less gap.
+                    let started = try DispatchQueue.main.sync {
+                        guard self.activeLogs[taskId]?.id == logId,
+                              !self.cancelledExecutions.contains(logId), mayStart() else { return false }
+                        try process.run()
+                        // A separate process group lets stop reach the descendants too.
+                        setpgid(process.processIdentifier, process.processIdentifier)
+                        self.runningProcesses[taskId] = process
+                        return true
+                    }
+                    if !started {
+                        stdoutHandle.readabilityHandler = nil
+                        stderrHandle.readabilityHandler = nil
+                        logFileWriter?.close()
+                        continuation.resume(returning: ProcessResult(
+                            stdout: "", stderr: "", exitCode: nil, status: .cancelled))
+                        return
+                    }
                 } catch {
-                    if !isUnlimited { self.executionSemaphore.signal() }
                     continuation.resume(returning: ProcessResult(
                         stdout: "",
                         stderr: "Failed to start process: \(error.localizedDescription)",
@@ -789,15 +860,6 @@ final class ScriptExecutor: ObservableObject {
                     ))
                     return
                 }
-
-                // Make the child its own process group leader so we can later
-                // signal the entire descendant tree with `kill(-pgid, sig)`.
-                // Without this, a `npm run dev` style script (zsh → npm → node)
-                // would leave the node grandchild orphaned when we SIGTERM only
-                // zsh — exactly the leak this app's quit-time cleanup must
-                // avoid. Race window is the gap between run() and setpgid; in
-                // practice scripts don't fork that early.
-                setpgid(process.processIdentifier, process.processIdentifier)
 
                 // Snapshot pid + start-time so the next app launch can tell
                 // whether this exact process is still alive (vs. PID recycled
@@ -809,8 +871,7 @@ final class ScriptExecutor: ObservableObject {
                 let capturedStart = ProcessReconciler.startTime(pid: capturedPID)
 
                 Task { @MainActor in
-                    self.runningProcesses[taskId] = process
-                    self.persistRunningPID(logId: logId, pid: capturedPID, startTime: capturedStart)
+                    self.persistRunningPID(taskID: taskId, logId: logId, pid: capturedPID, startTime: capturedStart)
                 }
 
                 // Timeout handling: send SIGTERM first, then SIGKILL 3s later if still alive.
@@ -868,7 +929,9 @@ final class ScriptExecutor: ObservableObject {
 
                 // Remove from running processes
                 Task { @MainActor in
-                    self.runningProcesses.removeValue(forKey: taskId)
+                    if self.runningProcesses[taskId] === process {
+                        self.runningProcesses.removeValue(forKey: taskId)
+                    }
                 }
 
                 let (stdoutData, stderrData) = outputBuffer.read()
@@ -887,7 +950,6 @@ final class ScriptExecutor: ObservableObject {
                     status = .failure
                 }
 
-                if !isUnlimited { self.executionSemaphore.signal() }
                 continuation.resume(returning: ProcessResult(
                     stdout: stdout,
                     stderr: stderr,

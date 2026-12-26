@@ -53,6 +53,10 @@ Quickly create tasks from built-in templates or save your own scripts for reuse.
   <img src="https://cdn.jsdelivr.net/gh/lifedever/images@master/uPic/2026/03/CS2026-03-16-12.12.03@2x.png" width="800" alt="Template Manager">
 </p>
 
+## MCP
+
+Open Settings → MCP and turn it on to allow local AI clients to access TaskTick. It starts off and the first activation grants read access only. Choose Configure next to Codex, Claude Code, or Cursor, or use the built-in `tasktick mcp` command over stdio. [Tools and permissions](docs/MCP.md)
+
 ## Requirements
 
 - macOS 14 (Sonoma) or later
@@ -82,9 +86,7 @@ Grab the latest `.dmg` from [Releases](https://github.com/lifedever/TaskTick/rel
 | `TaskTick-x.x.x-arm64.dmg` | Apple Silicon (M1/M2/M3/M4) |
 | `TaskTick-x.x.x-x86_64.dmg` | Intel Mac |
 
-> On first launch: **Right-click TaskTick.app → Open → Open**
->
-> Or run: `xattr -cr /Applications/TaskTick.app`
+> New release builds use Developer ID signing and Apple notarization. When upgrading from an older ad hoc build, macOS may ask you to grant automation or file access again.
 
 ### Build from Source
 

@@ -51,6 +51,7 @@ struct TaskTickApp: App {
         backup.startScheduledBackups()
 
         CLIBridge.shared.configure(modelContainer: container)
+        MCPBridge.shared.configure(container: container)
         CLIBroadcaster.shared.start()
     }
 

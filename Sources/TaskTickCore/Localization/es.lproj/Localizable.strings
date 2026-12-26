@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "ahora mismo";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "Activar MCP";
+"mcp.off" = "Permite que los clientes de IA de este Mac accedan a TaskTick. Al principio solo pueden leer.";
+"mcp.on" = "Todos los clientes locales comparten estos permisos. Desactivar MCP también bloquea las conexiones actuales.";
+"mcp.restore" = "Al reactivar MCP se restaurarán los permisos (%@).";
+"mcp.none" = "No habrá herramientas al reactivar MCP.";
+"mcp.permissions" = "Permisos";
+"mcp.count" = "Herramientas disponibles · %d";
+"mcp.disabled" = "MCP desactivado";
+"mcp.read" = "Leer tareas y registros";
+"mcp.read.hint" = "Consultar ajustes, contenido de los scripts, estado, registros y motivos de omisión.";
+"mcp.edit" = "Editar tareas";
+"mcp.edit.hint" = "Crear, editar, activar o desactivar tareas. Las nuevas tareas programadas se activan por defecto. Los scripts se ejecutan a la hora prevista incluso sin permiso de ejecución manual.";
+"mcp.run" = "Ejecución manual";
+"mcp.run.hint" = "Iniciar, detener o reiniciar tareas al instante.";
+"mcp.clients" = "Clientes de IA";
+"mcp.manual" = "Configurar a mano…";
+"mcp.choose" = "Activa MCP para configurar un cliente.";
+"mcp.retained" = "Se conserva la configuración. No hay acceso mientras MCP esté desactivado.";
+"mcp.reload" = "Vuelve a cargar MCP en el cliente. Los registros pueden contener datos sensibles.";
+"mcp.installed" = "Configurado";
+"mcp.setup" = "Configurar…";
+"mcp.remove.prompt" = "Quitar…";
+"mcp.add.title" = "¿Añadir TaskTick a %@?";
+"mcp.add.hint" = "Se añadirá esta entrada a %@.";
+"mcp.remove.title" = "¿Quitar TaskTick de %@?";
+"mcp.remove.hint" = "Solo se quitará la entrada de TaskTick de %@.";
+"mcp.add" = "Añadir";
+"mcp.remove" = "Quitar";
+"mcp.format" = "Formato";
+"mcp.invalid" = "No se puede leer %@. Revisa el formato y los permisos.";
+"mcp.conflict" = "El nombre ya existe. No se ha modificado el archivo.";
+"mcp.changed" = "El archivo ha cambiado. Abre los ajustes de nuevo.";

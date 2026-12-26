@@ -84,7 +84,7 @@ final class CLIBridge {
             let wasRunning = TaskScheduler.shared.runningTaskIDs.contains(task.id)
             if wasRunning { ScriptExecutor.shared.cancel(taskId: task.id) }
             Task {
-                if wasRunning { try? await Task.sleep(for: .milliseconds(200)) }
+                if wasRunning { await ScriptExecutor.shared.waitForRestart(taskID: task.id) }
                 _ = await ScriptExecutor.shared.execute(task: task, modelContext: context)
             }
             ActionToast.notify(.restarted(taskName: task.name), taskId: task.id, wantsBanner: wantsBanner)

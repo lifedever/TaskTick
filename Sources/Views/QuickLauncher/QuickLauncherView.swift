@@ -362,11 +362,8 @@ struct QuickLauncherView: View {
         onDismiss()
     }
 
-    /// ⌘R — restart. If the task is running, cancel and wait briefly for
-    /// SIGTERM to take effect before launching a fresh process. The wait is
-    /// short on purpose: scripts that ignore SIGTERM will overlap with the
-    /// new run for ~200ms, but that's preferable to blocking the UI thread
-    /// on `waitUntilExit`.
+    /// ⌘R — restart. For a process adopted after relaunch, wait for the
+    /// previous PID to exit before starting the replacement.
     private func restartSelected() {
         guard let task = selectedTask else { return }
         let name = task.name
@@ -377,7 +374,7 @@ struct QuickLauncherView: View {
         }
         Task {
             if wasRunning {
-                try? await Task.sleep(for: .milliseconds(200))
+                await ScriptExecutor.shared.waitForRestart(taskID: task.id)
             }
             _ = await ScriptExecutor.shared.execute(task: task, modelContext: context)
         }

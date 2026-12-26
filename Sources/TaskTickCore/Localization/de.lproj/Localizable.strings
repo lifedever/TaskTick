@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "gerade eben";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "MCP aktivieren";
+"mcp.off" = "KI-Clients auf diesem Mac Zugriff auf TaskTick geben. Anfangs ist nur Lesen erlaubt.";
+"mcp.on" = "Alle lokalen KI-Clients teilen diese Rechte. Ausschalten sperrt auch bestehende Verbindungen.";
+"mcp.restore" = "Beim Einschalten gelten wieder diese Rechte (%@).";
+"mcp.none" = "Nach dem Einschalten sind keine Werkzeuge verfügbar.";
+"mcp.permissions" = "Zugriffsrechte";
+"mcp.count" = "Verfügbare Werkzeuge · %d";
+"mcp.disabled" = "MCP ist aus";
+"mcp.read" = "Aufgaben und Protokolle lesen";
+"mcp.read.hint" = "Einstellungen, Skriptinhalte, Status, Protokolle und Gründe für übersprungene Läufe lesen.";
+"mcp.edit" = "Aufgaben bearbeiten";
+"mcp.edit.hint" = "Aufgaben erstellen, ändern, aktivieren oder deaktivieren. Neue geplante Aufgaben sind standardmäßig aktiv. Skripte laufen auch ohne Berechtigung zur manuellen Ausführung nach Zeitplan.";
+"mcp.run" = "Manuell ausführen";
+"mcp.run.hint" = "Aufgaben sofort starten, stoppen oder neu starten.";
+"mcp.clients" = "KI-Clients";
+"mcp.manual" = "Manuell einrichten…";
+"mcp.choose" = "MCP einschalten und einen Client auswählen.";
+"mcp.retained" = "Die Einstellungen bleiben erhalten. Bei deaktiviertem MCP ist der Zugriff gesperrt.";
+"mcp.reload" = "MCP nach dem Einrichten im Client neu laden. Protokolle können sensible Daten enthalten.";
+"mcp.installed" = "Eingerichtet";
+"mcp.setup" = "Einrichten…";
+"mcp.remove.prompt" = "Entfernen…";
+"mcp.add.title" = "TaskTick zu %@ hinzufügen?";
+"mcp.add.hint" = "Dieser Eintrag wird in %@ eingefügt.";
+"mcp.remove.title" = "TaskTick aus %@ entfernen?";
+"mcp.remove.hint" = "Nur der TaskTick-Eintrag wird aus %@ entfernt.";
+"mcp.add" = "Hinzufügen";
+"mcp.remove" = "Entfernen";
+"mcp.format" = "Format";
+"mcp.invalid" = "%@ ist nicht lesbar. Format und Rechte prüfen.";
+"mcp.conflict" = "Der Name ist bereits vergeben. Die Datei blieb unverändert.";
+"mcp.changed" = "Die Datei wurde geändert. Einstellungen erneut öffnen.";

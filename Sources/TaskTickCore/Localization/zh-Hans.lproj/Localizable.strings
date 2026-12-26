@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "刚刚";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "启用 MCP";
+"mcp.off" = "允许本机的 AI 客户端访问 TaskTick。首次启用时只允许读取。";
+"mcp.on" = "本机的 AI 客户端共用以下权限。关闭后，现有连接也无法再调用工具。";
+"mcp.restore" = "重新启用后将恢复以下权限（%@）。";
+"mcp.none" = "重新启用后没有可用工具。";
+"mcp.permissions" = "访问权限";
+"mcp.count" = "已开放 %d 项工具";
+"mcp.disabled" = "MCP 已关闭";
+"mcp.read" = "读取任务和日志";
+"mcp.read.hint" = "查看任务配置、脚本正文、运行状态和日志，包括跳过原因。";
+"mcp.edit" = "编辑任务";
+"mcp.edit.hint" = "可新建、修改、启用或停用任务。新建的定时任务默认启用，即使关闭「手动运行任务」，脚本也会按计划自动执行。";
+"mcp.run" = "手动运行任务";
+"mcp.run.hint" = "立即运行、停止或重启任务。";
+"mcp.clients" = "AI 客户端";
+"mcp.manual" = "手动配置…";
+"mcp.choose" = "启用 MCP 后再选择要配置的客户端。";
+"mcp.retained" = "客户端配置已保留。MCP 关闭期间无法访问 TaskTick。";
+"mcp.reload" = "配置后，在客户端中重新加载 MCP。日志可能包含敏感信息。";
+"mcp.installed" = "已配置";
+"mcp.setup" = "配置…";
+"mcp.remove.prompt" = "移除…";
+"mcp.add.title" = "将 TaskTick 添加到 %@？";
+"mcp.add.hint" = "将在 %@ 中添加以下配置。";
+"mcp.remove.title" = "移除 %@ 中的 TaskTick？";
+"mcp.remove.hint" = "仅从 %@ 移除 TaskTick 条目。";
+"mcp.add" = "添加";
+"mcp.remove" = "移除";
+"mcp.format" = "配置格式";
+"mcp.invalid" = "无法读取 %@，检查文件格式和权限。";
+"mcp.conflict" = "已有同名配置，原文件未改动。";
+"mcp.changed" = "配置文件已更改，重新打开设置后再试。";

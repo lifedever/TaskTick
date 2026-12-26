@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "剛剛";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "啟用 MCP";
+"mcp.off" = "允許這台 Mac 上的 AI 用戶端存取 TaskTick。首次啟用時僅允許讀取。";
+"mcp.on" = "本機的 AI 用戶端共用以下權限。關閉後，現有連線也無法再使用工具。";
+"mcp.restore" = "重新啟用後會恢復以下權限（%@）。";
+"mcp.none" = "重新啟用後沒有可用工具。";
+"mcp.permissions" = "存取權限";
+"mcp.count" = "已開放 %d 項工具";
+"mcp.disabled" = "MCP 已關閉";
+"mcp.read" = "讀取任務和記錄";
+"mcp.read.hint" = "檢視任務設定、指令碼內容、執行狀態與記錄，包括略過原因。";
+"mcp.edit" = "編輯任務";
+"mcp.edit.hint" = "可新增、修改、啟用或停用任務。新增的排程任務預設啟用，即使關閉「手動執行任務」，指令碼也會依排程自動執行。";
+"mcp.run" = "手動執行任務";
+"mcp.run.hint" = "立即執行、停止或重新啟動任務。";
+"mcp.clients" = "AI 用戶端";
+"mcp.manual" = "手動設定…";
+"mcp.choose" = "啟用 MCP 後再選擇要設定的用戶端。";
+"mcp.retained" = "已保留用戶端設定。MCP 關閉時無法存取 TaskTick。";
+"mcp.reload" = "設定後，在用戶端重新載入 MCP。記錄可能包含敏感資訊。";
+"mcp.installed" = "已設定";
+"mcp.setup" = "設定…";
+"mcp.remove.prompt" = "移除…";
+"mcp.add.title" = "將 TaskTick 加入 %@？";
+"mcp.add.hint" = "將在 %@ 中加入以下設定。";
+"mcp.remove.title" = "移除 %@ 中的 TaskTick？";
+"mcp.remove.hint" = "僅從 %@ 移除 TaskTick 項目。";
+"mcp.add" = "加入";
+"mcp.remove" = "移除";
+"mcp.format" = "設定格式";
+"mcp.invalid" = "無法讀取 %@，檢查檔案格式與權限。";
+"mcp.conflict" = "已有同名設定，原檔未更動。";
+"mcp.changed" = "設定檔已更改，請重新開啟設定後再試。";

@@ -217,8 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             // Case 4: adopt
             if let taskID = log.task?.id {
-                ScriptExecutor.shared.adoptedProcesses[taskID] = pid
-                TaskScheduler.shared.runningTaskIDs.insert(taskID)
+                ScriptExecutor.shared.adopt(taskID: taskID, pid: pid, log: log)
                 if (log.stdout ?? "").isEmpty == false {
                     log.stdout = (log.stdout ?? "") +
                         "\n\n[TaskTick] App was restarted while this script kept running. Output capture is paused — Stop will still work."

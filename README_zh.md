@@ -53,6 +53,10 @@
   <img src="https://cdn.jsdelivr.net/gh/lifedever/images@master/uPic/2026/03/CS2026-03-16-12.12.03@2x.png" width="800" alt="模板管理器">
 </p>
 
+## MCP
+
+在「设置 → MCP」中启用，首次启用只允许读取。选择 Codex、Claude Code 或 Cursor 旁的「配置」，也可以用内置的 `tasktick mcp` 命令手动接入。详见[工具和权限](docs/MCP.md)。
+
 ## 系统要求
 
 - macOS 14 (Sonoma) 或更高版本
@@ -82,9 +86,7 @@ brew upgrade --cask task-tick
 | `TaskTick-x.x.x-arm64.dmg` | Apple Silicon (M1/M2/M3/M4) |
 | `TaskTick-x.x.x-x86_64.dmg` | Intel Mac |
 
-> 首次打开时：**右键点击 TaskTick.app → 打开 → 打开**
->
-> 或在终端执行：`xattr -cr /Applications/TaskTick.app`
+> 新版正式安装包使用 Developer ID 签名并经过 Apple 公证。从旧签名版本升级后，macOS 可能要求重新授予自动化或文件访问权限。
 
 ### 从源码构建
 

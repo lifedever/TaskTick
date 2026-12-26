@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "proprio ora";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "Abilita MCP";
+"mcp.off" = "Consenti ai client IA su questo Mac di accedere a TaskTick. All’inizio è consentita solo la lettura.";
+"mcp.on" = "I client locali condividono questi permessi. Disattivando MCP si bloccano anche le connessioni esistenti.";
+"mcp.restore" = "Alla riattivazione verranno ripristinati i permessi (%@).";
+"mcp.none" = "Nessuno strumento disponibile alla riattivazione.";
+"mcp.permissions" = "Permessi";
+"mcp.count" = "Strumenti disponibili · %d";
+"mcp.disabled" = "MCP disattivato";
+"mcp.read" = "Leggi attività e registri";
+"mcp.read.hint" = "Leggi impostazioni, contenuto degli script, stato, log e motivi delle esecuzioni saltate.";
+"mcp.edit" = "Modifica attività";
+"mcp.edit.hint" = "Crea, modifica, attiva o disattiva le attività. Le nuove attività pianificate sono attive per impostazione predefinita. Gli script partono automaticamente anche senza il permesso di esecuzione manuale.";
+"mcp.run" = "Esecuzione manuale";
+"mcp.run.hint" = "Avvia, interrompi o riavvia subito le attività.";
+"mcp.clients" = "Client IA";
+"mcp.manual" = "Configurazione manuale…";
+"mcp.choose" = "Attiva MCP per configurare un client.";
+"mcp.retained" = "Le impostazioni restano salvate. L’accesso è bloccato quando MCP è disattivato.";
+"mcp.reload" = "Ricarica MCP nel client. I registri possono contenere dati sensibili.";
+"mcp.installed" = "Configurato";
+"mcp.setup" = "Configura…";
+"mcp.remove.prompt" = "Rimuovi…";
+"mcp.add.title" = "Aggiungere TaskTick a %@?";
+"mcp.add.hint" = "Questa voce verrà aggiunta a %@.";
+"mcp.remove.title" = "Rimuovere TaskTick da %@?";
+"mcp.remove.hint" = "Verrà rimossa solo la voce TaskTick da %@.";
+"mcp.add" = "Aggiungi";
+"mcp.remove" = "Rimuovi";
+"mcp.format" = "Formato";
+"mcp.invalid" = "Impossibile leggere %@. Controlla il formato e i permessi.";
+"mcp.conflict" = "Il nome esiste già. Il file non è stato modificato.";
+"mcp.changed" = "Il file è cambiato. Riapri le impostazioni.";

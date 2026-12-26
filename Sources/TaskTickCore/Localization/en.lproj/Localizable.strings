@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "just now";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "Enable MCP";
+"mcp.off" = "Let AI clients on this Mac access TaskTick. Access starts as read-only.";
+"mcp.on" = "All local AI clients share these permissions. Turning MCP off also blocks existing connections.";
+"mcp.restore" = "Re-enabling MCP restores these permissions (%@).";
+"mcp.none" = "No tools will be available when MCP is turned back on.";
+"mcp.permissions" = "Permissions";
+"mcp.count" = "Available tools · %d";
+"mcp.disabled" = "MCP is off";
+"mcp.read" = "Read tasks and logs";
+"mcp.read.hint" = "Read task settings, script contents, run status and logs, including reasons for skipped runs.";
+"mcp.edit" = "Edit tasks";
+"mcp.edit.hint" = "Create, edit, enable or disable tasks. New scheduled tasks are enabled by default. Scripts run on schedule even when “Run tasks manually” is off.";
+"mcp.run" = "Run tasks manually";
+"mcp.run.hint" = "Start, stop or restart tasks immediately.";
+"mcp.clients" = "AI clients";
+"mcp.manual" = "Manual setup…";
+"mcp.choose" = "Turn on MCP to configure a client.";
+"mcp.retained" = "Client settings are saved. Access is blocked while MCP is off.";
+"mcp.reload" = "Reload MCP in the client after setup. Logs may contain sensitive information.";
+"mcp.installed" = "Configured";
+"mcp.setup" = "Configure…";
+"mcp.remove.prompt" = "Remove…";
+"mcp.add.title" = "Add TaskTick to %@?";
+"mcp.add.hint" = "This entry will be added to %@.";
+"mcp.remove.title" = "Remove TaskTick from %@?";
+"mcp.remove.hint" = "Only the TaskTick entry will be removed from %@.";
+"mcp.add" = "Add";
+"mcp.remove" = "Remove";
+"mcp.format" = "Format";
+"mcp.invalid" = "Can’t read %@. Check the file format and permissions.";
+"mcp.conflict" = "An entry with this name already exists. No changes made.";
+"mcp.changed" = "The file changed. Reopen Settings and try again.";

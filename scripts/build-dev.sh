@@ -20,43 +20,17 @@ APP_BUNDLE="${BUILD_DIR}/${DEV_APP_NAME}.app"
 
 echo "── Building ${DEV_APP_NAME} ──"
 
-# Build
-swift build \
-  --package-path "${PROJECT_ROOT}" \
-  --configuration debug \
-  --build-path "${BUILD_DIR}/build"
-
-# Locate binary (SPM target is TaskTickApp; we copy + rename to TaskTick during cp into bundle)
-BIN_PATH=$(find "${BUILD_DIR}/build" -name "${SPM_TARGET}" -type f -perm +111 | grep -v '\.build\|\.dSYM\|\.bundle' | head -1)
-if [ -z "${BIN_PATH}" ]; then
-  echo "Error: Could not find built binary"
-  exit 1
-fi
-
-# Create .app bundle
-rm -rf "${APP_BUNDLE}"
-mkdir -p "${APP_BUNDLE}/Contents/MacOS"
-mkdir -p "${APP_BUNDLE}/Contents/Resources"
-
-cp "${BIN_PATH}" "${APP_BUNDLE}/Contents/MacOS/${DEV_APP_NAME}"
-
-# Copy CLI binary alongside the GUI binary. Same `swift build` produces both.
-CLI_BIN_PATH=$(find "${BUILD_DIR}/build" -name "tasktick" -type f -perm +111 | grep -v '\.build\|\.dSYM\|\.bundle' | head -1)
-if [ -n "${CLI_BIN_PATH}" ]; then
-  cp "${CLI_BIN_PATH}" "${APP_BUNDLE}/Contents/MacOS/tasktick-dev"
-  echo "  CLI: ${CLI_BIN_PATH} → tasktick-dev"
-else
-  echo "  Warning: tasktick CLI binary not found"
-fi
-
-# Glob-copy ALL SPM-generated *.bundle directories. Per CLAUDE.md global
-# rule: hardcoding bundle names breaks when new SPM dependencies / library
-# targets land. Bundle.module fatalErrors if its target's bundle isn't
-# found at runtime, so a missing bundle = SIGTRAP crash.
-echo "  Bundles:"
-for bundle in $(find "${BUILD_DIR}/build" -name "*.bundle" -type d -not -path '*\.dSYM*'); do
-  cp -R "${bundle}" "${APP_BUNDLE}/"
-  echo "    $(basename "${bundle}")"
+# Ask SwiftPM for the same output directory we actually build.
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+flags=(--package-path "$PROJECT_ROOT" --configuration debug --build-path "$BUILD_DIR/build")
+bin_dir="$(swift build "${flags[@]}" --show-bin-path | tail -1)"
+swift build "${flags[@]}"
+rm -rf "$APP_BUNDLE"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
+cp "$bin_dir/$SPM_TARGET" "$APP_BUNDLE/Contents/MacOS/$DEV_APP_NAME"
+cp "$bin_dir/tasktick" "$APP_BUNDLE/Contents/MacOS/tasktick-dev"
+for bundle in "$bin_dir"/*.bundle; do
+  cp -R "$bundle" "$APP_BUNDLE/"
 done
 
 if [ -f "${ICON_PATH}" ]; then
@@ -158,7 +132,19 @@ echo ""
 
 # Install to /Applications and launch
 INSTALL_PATH="/Applications/${DEV_APP_NAME}.app"
-pkill -f "${DEV_APP_NAME}" 2>/dev/null && sleep 0.5
+# Match only the installed GUI. An MCP client can hold a long-running
+# tasktick-dev process whose arguments also contain the app name.
+gui="$INSTALL_PATH/Contents/MacOS/$DEV_APP_NAME"
+while read -r pid; do
+  if [[ "$(ps -p "$pid" -o comm=)" == "$gui" ]]; then
+    osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 &
+    sleep 1
+    if [[ "$(ps -p "$pid" -o comm=)" == "$gui" ]]; then
+      kill -TERM "$pid"
+      sleep 0.5
+    fi
+  fi
+done < <(pgrep -fx "$gui" || true)
 rm -rf "${INSTALL_PATH}"
 cp -R "${APP_BUNDLE}" "${INSTALL_PATH}"
-open "${INSTALL_PATH}"
+open -g "${INSTALL_PATH}"

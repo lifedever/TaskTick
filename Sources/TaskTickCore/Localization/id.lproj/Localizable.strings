@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "baru saja";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "Aktifkan MCP";
+"mcp.off" = "Izinkan klien AI di Mac ini mengakses TaskTick. Saat pertama diaktifkan, akses hanya untuk membaca.";
+"mcp.on" = "Semua klien lokal menggunakan izin yang sama. Menonaktifkan MCP juga memblokir koneksi yang ada.";
+"mcp.restore" = "Mengaktifkan kembali MCP akan memulihkan izin (%@).";
+"mcp.none" = "Tidak ada alat saat MCP diaktifkan kembali.";
+"mcp.permissions" = "Izin akses";
+"mcp.count" = "Alat tersedia · %d";
+"mcp.disabled" = "MCP nonaktif";
+"mcp.read" = "Baca tugas dan log";
+"mcp.read.hint" = "Lihat pengaturan, isi skrip, status, log, dan alasan tugas dilewati.";
+"mcp.edit" = "Edit tugas";
+"mcp.edit.hint" = "Buat, ubah, aktifkan, atau nonaktifkan tugas. Tugas terjadwal baru aktif secara default. Skrip berjalan otomatis sesuai jadwal meski izin untuk menjalankan tugas secara manual dinonaktifkan.";
+"mcp.run" = "Jalankan secara manual";
+"mcp.run.hint" = "Mulai, hentikan, atau mulai ulang tugas sekarang.";
+"mcp.clients" = "Klien AI";
+"mcp.manual" = "Konfigurasi manual…";
+"mcp.choose" = "Aktifkan MCP untuk mengatur klien.";
+"mcp.retained" = "Pengaturan disimpan. Akses diblokir selama MCP nonaktif.";
+"mcp.reload" = "Muat ulang MCP di klien. Log mungkin berisi informasi sensitif.";
+"mcp.installed" = "Dikonfigurasi";
+"mcp.setup" = "Atur…";
+"mcp.remove.prompt" = "Hapus…";
+"mcp.add.title" = "Tambahkan TaskTick ke %@?";
+"mcp.add.hint" = "Entri ini akan ditambahkan ke %@.";
+"mcp.remove.title" = "Hapus TaskTick dari %@?";
+"mcp.remove.hint" = "Hanya entri TaskTick yang akan dihapus dari %@.";
+"mcp.add" = "Tambahkan";
+"mcp.remove" = "Hapus";
+"mcp.format" = "Format";
+"mcp.invalid" = "Tidak dapat membaca %@. Periksa format dan izin file.";
+"mcp.conflict" = "Nama sudah ada. File tidak berubah.";
+"mcp.changed" = "File telah berubah. Buka kembali Pengaturan.";

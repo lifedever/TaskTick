@@ -729,3 +729,38 @@
 
 /* Time */
 "time.just_now" = "たった今";
+
+/* MCP */
+"mcp.title" = "MCP";
+"mcp.enable" = "MCP を有効にする";
+"mcp.off" = "この Mac の AI クライアントに TaskTick へのアクセスを許可します。初回は読み取り専用です。";
+"mcp.on" = "すべてのローカルクライアントで権限を共有します。オフにすると既存の接続でもツールを使えなくなります。";
+"mcp.restore" = "再度有効にすると、権限（%@）が復元されます。";
+"mcp.none" = "再度有効にしても利用できるツールはありません。";
+"mcp.permissions" = "アクセス権";
+"mcp.count" = "利用可能なツール %d 件";
+"mcp.disabled" = "MCP はオフです";
+"mcp.read" = "タスクとログの読み取り";
+"mcp.read.hint" = "タスクの設定、スクリプトの内容、実行状況、ログ、スキップの理由を確認できます。";
+"mcp.edit" = "タスクの編集";
+"mcp.edit.hint" = "タスクの作成、編集、有効化、無効化ができます。新しいスケジュールタスクは既定で有効です。手動実行の権限がなくても、スクリプトは予定どおり自動実行されます。";
+"mcp.run" = "タスクの手動実行";
+"mcp.run.hint" = "今すぐ実行、停止、再起動します。";
+"mcp.clients" = "AI クライアント";
+"mcp.manual" = "手動設定…";
+"mcp.choose" = "MCP を有効にしてクライアントを選択します。";
+"mcp.retained" = "設定は保存されます。MCP がオフの間はアクセスできません。";
+"mcp.reload" = "設定後にクライアントで MCP を再読み込みします。ログには機密情報が含まれる場合があります。";
+"mcp.installed" = "設定済み";
+"mcp.setup" = "設定…";
+"mcp.remove.prompt" = "削除…";
+"mcp.add.title" = "%@ に TaskTick を追加しますか？";
+"mcp.add.hint" = "%@ に以下の設定を追加します。";
+"mcp.remove.title" = "%@ から TaskTick を削除しますか？";
+"mcp.remove.hint" = "%@ から TaskTick の項目のみを削除します。";
+"mcp.add" = "追加";
+"mcp.remove" = "削除";
+"mcp.format" = "形式";
+"mcp.invalid" = "%@ を読み込めません。形式と権限を確認してください。";
+"mcp.conflict" = "同名の設定があるため変更しませんでした。";
+"mcp.changed" = "ファイルが変更されました。設定を開き直してください。";

@@ -16,13 +16,17 @@ MIN_MACOS="14.0"
 
 # ── Parse args ──
 ASSUME_YES=false
+BUILD_ONLY=false
+NOTARIZE_ONLY=false
 VERSION=""
 for arg in "$@"; do
   case "$arg" in
+    --build-only) BUILD_ONLY=true ;;
+    --notarize-only) NOTARIZE_ONLY=true ;;
     -y|--yes) ASSUME_YES=true ;;
     -*)
       echo "Unknown option: $arg"
-      echo "Usage: $0 <version> [--yes]"
+      echo "Usage: $0 <version> [--yes | --build-only | --notarize-only]"
       exit 1
       ;;
     *)
@@ -36,12 +40,16 @@ for arg in "$@"; do
 done
 
 if [ -z "$VERSION" ]; then
-  echo "Usage: $0 <version> [--yes]"
+  echo "Usage: $0 <version> [--yes | --build-only | --notarize-only]"
   echo "  e.g. $0 1.2.0"
   echo "  --yes  skip the upload prompt (required when stdin is not a TTY)"
   exit 1
 fi
 TAG="v${VERSION}"
+if { $BUILD_ONLY && { $ASSUME_YES || $NOTARIZE_ONLY; }; } || { $NOTARIZE_ONLY && $ASSUME_YES; }; then
+  echo "Choose exactly one of --yes, --build-only and --notarize-only." >&2
+  exit 1
+fi
 BUILD_NUMBER=$(date +%Y%m%d%H%M)
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -52,9 +60,10 @@ echo "════════════════════════�
 echo "  ${APP_NAME} Release ${TAG}"
 echo "══════════════════════════════════════════"
 
-# ── Clean ──
-rm -rf "${BUILD_DIR}"
-mkdir -p "${BUILD_DIR}"
+source "$PROJECT_ROOT/scripts/notarize.sh"
+find_distribution_identity
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+mkdir -p "$BUILD_DIR"
 
 # ── Build function ──
 build_arch() {
@@ -65,51 +74,17 @@ build_arch() {
   local ARCH_BUILD_DIR="${BUILD_DIR}/${ARCH}"
   local APP_BUNDLE="${ARCH_BUILD_DIR}/${APP_NAME}.app"
 
-  # Build with SwiftPM
-  swift build \
-    --package-path "${PROJECT_ROOT}" \
-    --configuration release \
-    --arch "${ARCH}" \
-    --build-path "${ARCH_BUILD_DIR}/build"
-
-  # Locate binary (SPM target was renamed to TaskTickApp in Task 0.2 to dodge
-  # case-insensitive APFS collision with the lowercase 'tasktick' CLI target;
-  # we copy + rename to TaskTick during the cp into the .app below)
-  local SPM_TARGET="TaskTickApp"
-  local BIN_PATH
-  BIN_PATH=$(find "${ARCH_BUILD_DIR}/build" -name "${SPM_TARGET}" -type f -perm +111 | grep -v '\.build\|\.dSYM\|\.bundle' | head -1)
-  if [ -z "${BIN_PATH}" ]; then
-    echo "Error: Could not find built binary for ${ARCH}"
-    exit 1
-  fi
-  echo "  Binary: ${BIN_PATH}"
-
-  # Create .app bundle structure
-  mkdir -p "${APP_BUNDLE}/Contents/MacOS"
-  mkdir -p "${APP_BUNDLE}/Contents/Resources"
-
-  # Copy binary (rename TaskTickApp → TaskTick during cp; user-facing name)
-  cp "${BIN_PATH}" "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
-
-  # Copy CLI binary to Contents/cli/ — NOT Contents/MacOS/.
-  # macOS APFS is case-insensitive by default, so the GUI binary
-  # 'TaskTick' and CLI binary 'tasktick' would collide in MacOS/,
-  # with the second cp silently overwriting the first → app fails
-  # to launch. Cask's `binary` field points here for $PATH symlink.
-  local CLI_BIN_PATH
-  CLI_BIN_PATH=$(find "${ARCH_BUILD_DIR}/build" -name "tasktick" -type f -perm +111 | grep -v '\.build\|\.dSYM\|\.bundle' | head -1)
-  if [ -n "${CLI_BIN_PATH}" ]; then
-    mkdir -p "${APP_BUNDLE}/Contents/cli"
-    cp "${CLI_BIN_PATH}" "${APP_BUNDLE}/Contents/cli/tasktick"
-    echo "  CLI: tasktick (Contents/cli/)"
-  fi
-
-  # Glob-copy ALL *.bundle (TaskTick_TaskTickCore.bundle and any future
-  # SPM target bundle). Per CLAUDE.md global rule.
-  echo "  Bundles:"
-  for bundle in $(find "${ARCH_BUILD_DIR}/build" -name "*.bundle" -type d -not -path '*\.dSYM*'); do
-    cp -R "${bundle}" "${APP_BUNDLE}/"
-    echo "    $(basename "${bundle}")"
+  local flags=(--package-path "$PROJECT_ROOT" --configuration release --arch "$ARCH" --build-path "$ARCH_BUILD_DIR/build")
+  local bin_dir bundle
+  bin_dir="$(swift build "${flags[@]}" --show-bin-path | tail -1)"
+  swift build "${flags[@]}"
+  rm -rf "$APP_BUNDLE"
+  mkdir -p "$APP_BUNDLE/Contents/"{MacOS,Resources,cli}
+  cp "$bin_dir/TaskTickApp" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+  cp "$bin_dir/tasktick" "$APP_BUNDLE/Contents/cli/tasktick"
+  # The root of a strictly sealed macOS bundle may contain only Contents.
+  for bundle in "$bin_dir"/*.bundle; do
+    cp -R "$bundle" "$APP_BUNDLE/Contents/Resources/"
   done
 
   # Copy icon
@@ -159,6 +134,8 @@ build_arch() {
     </dict>
     <key>NSMainStoryboardFile</key>
     <string></string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>TaskTick runs your automation scripts and repairs command-line links at your request.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSSupportsAutomaticTermination</key>
@@ -204,11 +181,7 @@ PLIST
     "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}" >/dev/null
   echo "  SDK stamp: ${SDK_VERSION}"
 
-  # Ad-hoc code sign (deep sign all nested binaries/frameworks)
-  echo "  Signing..."
-  codesign --force --deep --no-strict --sign - "${APP_BUNDLE}"
-  echo "  Signed: $(codesign -dv "${APP_BUNDLE}" 2>&1 | grep 'Signature')"
-
+  sign_application "$APP_BUNDLE" "$ARCH"
   echo "  App bundle: ${APP_BUNDLE}"
 }
 
@@ -239,6 +212,8 @@ create_dmg() {
     -quiet
 
   rm -rf "${DMG_STAGING}"
+  codesign --force --timestamp --sign "$SIGN_ID" "$DMG_PATH"
+  codesign --verify --strict "$DMG_PATH"
   echo "  DMG: ${DMG_PATH}"
   echo "  Size: $(du -h "${DMG_PATH}" | cut -f1)"
 }
@@ -247,43 +222,36 @@ create_dmg() {
 build_arch "arm64"
 build_arch "x86_64"
 
-# ── Create DMGs ──
-create_dmg "arm64"
-create_dmg "x86_64"
-
-# ── Summary ──
-echo ""
-echo "══════════════════════════════════════════"
-echo "  Build complete!"
-echo "══════════════════════════════════════════"
-echo ""
-echo "  ${BUILD_DIR}/${APP_NAME}-${VERSION}-arm64.dmg"
-echo "  ${BUILD_DIR}/${APP_NAME}-${VERSION}-x86_64.dmg"
-echo ""
-
-# ── Upload to GitHub Release ──
-#
-# The prompt used to be a bare `read`. With no TTY (CI, or an agent driving
-# the script) `read` returns empty instantly, the [y/N] default said "no",
-# and the script exited 0 having built DMGs but published nothing — a
-# successful-looking run that shipped no release. Non-interactive callers
-# must now pass --yes explicitly; anything else is a hard failure.
-if [ "$ASSUME_YES" = true ]; then
-  DO_UPLOAD=true
-elif [ -t 0 ]; then
-  read -p "Upload to GitHub Release ${TAG}? [y/N] " -n 1 -r
+# A local build must never submit an artifact or publish to either host.
+if ! $ASSUME_YES && ! $NOTARIZE_ONLY && ! $BUILD_ONLY; then
+  if [ ! -t 0 ]; then
+    echo "Specify --build-only, --notarize-only or --yes" >&2
+    exit 1
+  fi
+  read -p "Notarize and publish $TAG to GitHub and Gitee? [y/N] " -n 1 -r
   echo ""
-  [[ $REPLY =~ ^[Yy]$ ]] && DO_UPLOAD=true || DO_UPLOAD=false
-else
-  echo ""
-  echo "  ERROR: stdin is not a TTY, so the upload prompt cannot be answered."
-  echo "  DMGs were built but NOTHING was published — no tag, no release."
-  echo "  Re-run with --yes to publish non-interactively:"
-  echo "    $0 ${VERSION} --yes"
-  exit 1
+  if [[ $REPLY =~ ^[Yy]$ ]]; then ASSUME_YES=true; else BUILD_ONLY=true; fi
 fi
 
-if [ "$DO_UPLOAD" = true ]; then
+for ARCH in arm64 x86_64; do
+  app="$BUILD_DIR/$ARCH/$APP_NAME.app"
+  dmg="$BUILD_DIR/$APP_NAME-$VERSION-$ARCH.dmg"
+  if ! $BUILD_ONLY; then
+    zip="$BUILD_DIR/$APP_NAME-$VERSION-$ARCH.zip"
+    ditto -c -k --keepParent "$app" "$zip"
+    notarize "$zip" "$app"
+    rm -f "$zip"
+  fi
+  create_dmg "$ARCH"
+  if ! $BUILD_ONLY; then
+    notarize "$dmg" "$dmg"
+  fi
+  shasum -a 256 "$dmg"
+done
+if $BUILD_ONLY; then echo "Signed local build only. Not submitted or published."; exit 0; fi
+if $NOTARIZE_ONLY; then echo "Notarized. Nothing published."; exit 0; fi
+
+if $ASSUME_YES; then
   echo ""
   echo "── Creating GitHub Release ──"
 

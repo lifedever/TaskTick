@@ -47,7 +47,7 @@ struct SettingsWindowWidthTests {
         }
     }
 
-    @Test("每种语言的 8 个 tab 标题都存在（缺失会让宽度按 key 本身计算）")
+    @Test("每种语言的 所有 tab 标题都存在（缺失会让宽度按 key 本身计算）")
     func everyLanguageHasEveryTabTitle() throws {
         let all = try titlesPerLanguage()
         #expect(!all.isEmpty, "未找到任何 .lproj，路径推导可能失效")
