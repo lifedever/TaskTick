@@ -14,7 +14,6 @@ struct MainWindowView: View {
     var body: some View {
         NavigationSplitView {
             TaskListView(selectedTask: $selectedTask, sortOptionRaw: $sortOptionRaw)
-                .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 350)
                 // Keep the sidebar toolbar down to a single item. macOS 26 sizes
                 // toolbar overflow against the *column* width, so a second item
                 // pushed "+" into the "»" overflow menu at narrow sidebar widths
@@ -30,6 +29,7 @@ struct MainWindowView: View {
                         .help(L10n.tr("command.new_task"))
                     }
                 }
+                .rememberedSidebarWidth(.main)
         } detail: {
             if let task = selectedTask {
                 TaskDetailView(task: task)

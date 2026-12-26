@@ -13,7 +13,6 @@ struct TemplateManagementView: View {
     var body: some View {
         NavigationSplitView {
             sidebar
-                .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
@@ -25,6 +24,7 @@ struct TemplateManagementView: View {
                         .help(L10n.tr("template.add"))
                     }
                 }
+                .rememberedSidebarWidth(.templates)
         } detail: {
             if let template = selectedTemplate {
                 templateDetail(template)

@@ -204,7 +204,6 @@ private struct TaskLogsContent: View {
                     .selectionDisabled()
                 }
             }
-            .frame(minWidth: 240)
             .navigationTitle(task.name)
             .navigationSubtitle("\(total) \(L10n.tr("log.count_suffix"))")
             .toolbar {
@@ -242,6 +241,7 @@ private struct TaskLogsContent: View {
                         .pointerCursor()
                 }
             }
+            .rememberedSidebarWidth(.taskLogs)
         } detail: {
             if let log = selectedLog {
                 LogDetailContent(log: log)

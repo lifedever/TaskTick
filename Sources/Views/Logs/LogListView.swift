@@ -159,7 +159,7 @@ private struct LogListContent: View {
                     .listStyle(.sidebar)
                 }
             }
-            .navigationSplitViewColumnWidth(min: 260, ideal: 320)
+            .rememberedSidebarWidth(.logs)
         } detail: {
             if let log = selectedLog {
                 LogDetailView(log: log)
