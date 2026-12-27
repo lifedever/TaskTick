@@ -53,20 +53,51 @@ struct SidebarLayoutTests {
             try await withSplit(make().modelContainer(container)) { _, column in
                 #expect(column.frame.width == target, "\(sidebar.key)")
             }
+
+            // AppKit may have an older divider position than TaskTick after an update.
+            // Generate the old layout with AppKit itself, without emulating its file format.
+            let name = "SidebarLayoutTests.\(UUID())"
+            defer {
+                for key in defaults.dictionaryRepresentation().keys where key.contains(name) {
+                    defaults.removeObject(forKey: key)
+                }
+            }
+            try await withSplit(make().modelContainer(container), autosave: name) { _, column in
+                #expect(column.frame.width == target)
+            }
+            // Before 1.25.5 there was only the native position. Keep it on first launch.
+            defaults.removeObject(forKey: sidebar.key)
+            try await withSplit(make().modelContainer(container), autosave: name) { _, column in
+                #expect(column.frame.width == target, "\(sidebar.key)")
+                #expect(sidebar.restored() == target, "\(sidebar.key)")
+            }
+            sidebar.save(sidebar.min)
+            try await withSplit(make().modelContainer(container), autosave: name) { split, column in
+                #expect(column.frame.width == sidebar.min, "\(sidebar.key)")
+                #expect(sidebar.restored() == sidebar.min, "\(sidebar.key)")
+                split.setPosition(target, ofDividerAt: 0)
+                split.window?.layoutIfNeeded()
+                await Task.yield()
+                #expect(sidebar.restored() == target, "\(sidebar.key)")
+            }
         }
     }
 
     // Host the real SwiftUI columns in a window that is never ordered on screen.
-    private func withSplit(_ view: some View, check: (NSSplitView, NSView) async -> Void) async throws {
+    private func withSplit(_ view: some View, autosave: String? = nil,
+                           check: (NSSplitView, NSView) async -> Void) async throws {
         let host = NSHostingController(rootView: view)
         let window = NSWindow(contentViewController: host)
         window.isReleasedWhenClosed = false
         defer { window.close() }
         window.setContentSize(NSSize(width: 860, height: 580))
         window.layoutIfNeeded()
-        await Task.yield()
-        window.layoutIfNeeded()
         let split = try #require(findSplit(in: host.view))
+        if let autosave { split.autosaveName = autosave }
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        window.layoutIfNeeded()
         let column = try #require(split.arrangedSubviews.first)
         await check(split, column)
     }

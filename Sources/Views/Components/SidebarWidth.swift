@@ -15,9 +15,9 @@ struct SidebarWidth {
         width >= min && width <= (max ?? .greatestFiniteMagnitude)
     }
 
-    func restored(in defaults: UserDefaults = .standard) -> CGFloat {
+    func restored(in defaults: UserDefaults = .standard) -> CGFloat? {
         let width = CGFloat(defaults.double(forKey: key))
-        return contains(width) ? width : ideal
+        return contains(width) ? width : nil
     }
 
     func save(_ width: CGFloat, in defaults: UserDefaults = .standard) {
@@ -29,7 +29,8 @@ struct SidebarWidth {
 
 private struct RememberedSidebarWidth: ViewModifier {
     let sidebar: SidebarWidth
-    @State private var initialWidth: CGFloat
+    @State private var initialWidth: CGFloat?
+    @State private var restoring = true
 
     init(_ sidebar: SidebarWidth) {
         self.sidebar = sidebar
@@ -40,11 +41,45 @@ private struct RememberedSidebarWidth: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                sidebar.save(width)
+            .background {
+                if restoring, let initialWidth {
+                    SidebarRestoration(width: initialWidth) { restoring = false }
+                }
             }
-            .navigationSplitViewColumnWidth(min: sidebar.min, ideal: initialWidth, max: sidebar.max)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if initialWidth == nil || !restoring { sidebar.save(width) }
+            }
+            .navigationSplitViewColumnWidth(min: sidebar.min, ideal: initialWidth ?? sidebar.ideal, max: sidebar.max)
     }
+}
+
+// AppKit restores its autosaved divider after SwiftUI applies the ideal width.
+// Finish that first layout before accepting geometry changes as new preferences.
+private struct SidebarRestoration: NSViewRepresentable {
+    let width: CGFloat
+    let finished: () -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { [weak view] in
+            guard let view else { return }
+            defer { finished() }
+            var parent = view.superview
+            while let ancestor = parent {
+                if let split = ancestor as? NSSplitView, split.isVertical,
+                   let column = split.arrangedSubviews.first, view.isDescendant(of: column) {
+                    guard !split.isSubviewCollapsed(column), column.frame.width != width else { return }
+                    split.setPosition(width, ofDividerAt: 0)
+                    split.window?.layoutIfNeeded()
+                    return
+                }
+                parent = ancestor.superview
+            }
+        }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {}
 }
 
 extension View {
